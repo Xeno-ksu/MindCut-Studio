@@ -33,7 +33,7 @@ class EnvironmentTests(unittest.TestCase):
             self.assertTrue(folder.is_dir())
         self.assertEqual(self.env["MINDCUT_DESKTOP"], "1")
         self.assertEqual(self.env["LLM_PROVIDER"], "openai_compatible")
-        self.assertEqual(self.env["LLM_BASE_URL"], "http://localhost:3001/v1")
+        self.assertEqual(self.env["LLM_BASE_URL"], "http://127.0.0.1:31415/v1")
         self.assertEqual(self.env["LLM_MODEL"], "auto")
         self.assertEqual(self.env["LLM_RESPONSE_MODE"], "json_object")
 

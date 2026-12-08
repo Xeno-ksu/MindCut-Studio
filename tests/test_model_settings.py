@@ -219,6 +219,33 @@ class ModelSettingsTests(unittest.TestCase):
         self.assertEqual(checked.status_code, 200, checked.text)
         self.assertEqual(requests[0].headers["Authorization"], "Bearer " + SAVED_KEY)
 
+    def test_saved_windows_key_migrates_and_never_appears_in_json_or_response(self):
+        settings_path = config.DATA_DIR / "settings.json"
+        config.atomic_json(settings_path, {"api_key": SAVED_KEY})
+
+        def stub_dpapi(data, protect):
+            # A deterministic boundary double; real DPAPI is tested on Windows.
+            return bytes(x ^ 0xA5 for x in data)
+
+        with patch("config._dpapi_enabled", return_value=True), \
+                patch("config._dpapi", side_effect=stub_dpapi):
+            config.migrate_saved_windows_key()
+            disk = settings_path.read_text(encoding="utf-8")
+            self.assertNotIn(SAVED_KEY, disk)
+            self.assertIn("_api_key_dpapi", disk)
+            self.assertEqual(config.runtime_settings()["api_key"], SAVED_KEY)
+            self.assertTrue(config.public_settings()["api_key_persisted"])
+            self.assertNotIn("_api_key_dpapi", config.public_settings())
+            self.assertTrue(config.save_runtime({"api_key": "test-new-synthetic-key"})["api_key_persisted"])
+            self.assertNotIn("test-new-synthetic-key", settings_path.read_text(encoding="utf-8"))
+
+    @unittest.skipUnless(os.name == "nt", "DPAPI requires Windows")
+    def test_real_windows_user_protection_roundtrip(self):
+        plain = b"test-only-data"
+        protected = config._dpapi(plain, True)
+        self.assertNotEqual(protected, plain)
+        self.assertEqual(config._dpapi(protected, False), plain)
+
     def test_readback_mismatch_is_an_error_and_never_claims_saved(self):
         config.save_runtime({"api_key": SAVED_KEY})
         client = TestClient(app)

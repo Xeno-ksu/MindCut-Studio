@@ -46,3 +46,10 @@ Uninstallation uses a generated list of installed files and nonrecursive directo
 The Linux builder verifies actual PE signatures, x64 runtime/tool architecture, input hashes, payload integrity and source freshness. It cannot validate Windows native execution or desktop behavior without a Windows test machine. Do not describe static package checks as a completed Windows installation test.
 
 FFmpeg source/build and license information is copied into the installed `licenses` directory. All package license metadata is retained. Verify the applicable terms before redistributing the installer outside its intended personal use.
+
+
+## Release checklist for v1.3.2 and later
+
+The installer stages and validates the new application before replacing the installed app, and attempts to restore the prior folder if the final move fails. The previous managed folder is retained on a successful upgrade and its location is printed in Setup details. Per-user projects, settings and models are not moved. The Windows user account is needed to decrypt model credentials; re-enter a key after restoring settings to a different account rather than sharing the key.
+
+Before publishing the EXE, test the exact checksum on a clean Windows x64 machine with Docker stopped. Test an upgrade from the previous release and a staged-validation failure with disposable project data. Then verify import, real speech transcription, cut/caption playback, and a 1080×1920 export. Repeat a YouTube import with its equivalent URL, then interrupt/resume a longer job. Model listing and generation are separate checks. No publication to a real social channel is part of installer QA.

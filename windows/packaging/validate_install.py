@@ -46,6 +46,23 @@ def check_settings_persistence(app: Path, report=print) -> None:
             report(result.stdout.strip())
 
 
+def check_render_filter(ffmpeg: Path) -> None:
+    """Fail staged installation if its FFmpeg cannot load/render our graph format."""
+    with tempfile.TemporaryDirectory(prefix="mindcut-ffmpeg-check-") as folder:
+        directory = Path(folder)
+        (directory / "filters.txt").write_text("[0:v]null[vout]", encoding="utf-8")
+        result = subprocess.run([
+            str(ffmpeg), "-hide_banner", "-nostdin", "-v", "error",
+            "-f", "lavfi", "-i", "color=black:size=32x32:rate=1",
+            "-/filter_complex", "filters.txt", "-map", "[vout]",
+            "-frames:v", "1", "-c:v", "libx264", "-f", "null", "-",
+        ], cwd=directory, capture_output=True, text=True, timeout=30,
+           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        if result.returncode:
+            raise RuntimeError(f"Bundled FFmpeg could not use the render graph: {result.stderr[-1200:]}")
+
+
+
 def main() -> int:
     runtime = Path(__file__).resolve().parent
     install = runtime.parent
@@ -121,6 +138,8 @@ def main() -> int:
                 report(f"{exe} returned {result.returncode}: {result.stderr[:1000]}")
                 return 3
             report((result.stdout or result.stderr).splitlines()[0])
+        check_render_filter(runtime / "bin" / "ffmpeg.exe")
+        report("Bundled FFmpeg rendered the staged filter graph.")
         report("Installation checks passed. No model or social-service requests were made.")
         return 0
     except Exception:

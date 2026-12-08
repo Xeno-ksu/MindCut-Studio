@@ -6,6 +6,8 @@ import json
 import os
 import queue
 import signal
+import shutil
+import tempfile
 import subprocess
 from runtime_process import no_window_flags, worker_python_executable
 import sys
@@ -118,6 +120,49 @@ class Runner:
             self.engine = PsychologyEngine(LLMClient(self.runtime, total_budget=80, on_call=on_call))
         return self.engine
 
+    def reuse_youtube_source(self, url, processor):
+        """Reuse only a previously validated local file for exactly this video."""
+        canonical = processor._canonical_youtube_url(url)
+        if canonical is None:
+            return None
+        for previous in self.store.list(limit=1000):
+            if previous["id"] == self.job_id or not previous.get("_source_hash"):
+                continue
+            if not previous.get("source_url") or not previous.get("_source_path"):
+                continue
+            try:
+                if processor._canonical_youtube_url(previous["source_url"]) != canonical:
+                    continue
+                source = Path(previous["_source_path"]).resolve()
+                if not source.is_relative_to(job_directory(previous["id"]).resolve()):
+                    continue
+                if not source.is_file():
+                    continue
+                info = processor.probe_media(source)
+                if not info.get("has_audio") or not 0 < info["duration"] <= MAX_SOURCE_SECONDS:
+                    continue
+                if source_hash(source) != previous["_source_hash"]:
+                    continue
+                target = self.directory / ("source-reused" + source.suffix)
+                if target.exists() and source_hash(target) == previous["_source_hash"]:
+                    return {"path": str(target), "title": previous["source_name"]}
+                fd, name = tempfile.mkstemp(prefix=".reuse-", dir=self.directory)
+                os.close(fd)
+                staged = Path(name)
+                try:
+                    staged.unlink()
+                    try:
+                        os.link(source, staged)
+                    except OSError:
+                        shutil.copyfile(source, staged)
+                    os.replace(staged, target)
+                finally:
+                    staged.unlink(missing_ok=True)
+                return {"path": str(target), "title": previous["source_name"]}
+            except (OSError, ValueError, processor.MediaError):
+                continue
+        return None
+
     def ingest(self):
         import processor
         job = self.job
@@ -126,7 +171,11 @@ class Runner:
         self.stage("ingest", 1, "Inspecting source media and preparing a local project.")
         path = Path(job["_source_path"]) if job.get("_source_path") else None
         if path is None:
-            result = processor.download_video(job["source_url"], self.directory, self.progress(1, 10))
+            result = self.reuse_youtube_source(job["source_url"], processor)
+            if result:
+                self.store.event(self.job_id, "ingest", "Reused the verified local copy of this YouTube video.")
+            else:
+                result = processor.download_video(job["source_url"], self.directory, self.progress(1, 10))
             path = Path(result["path"]).resolve()
             if not path.is_relative_to(self.directory.resolve()):
                 raise ValueError("Downloaded source must remain inside the project folder.")
@@ -147,7 +196,8 @@ class Runner:
         import processor
         job = self.job
         imported = job.get("_transcript_input_file")
-        key = fingerprint({"source": job["_source_hash"], "language": job["settings"].get("language"), "model": self.runtime["whisper_model"], "imported": imported})
+        legacy_key = fingerprint({"source": job["_source_hash"], "language": job["settings"].get("language"), "model": self.runtime["whisper_model"], "imported": imported})
+        key = fingerprint({"previous_inputs": legacy_key, "device": self.runtime["whisper_device"], "compute_type": self.runtime["whisper_compute_type"]})
         cached = self.cached("transcribe", key, "transcript.json")
         if cached:
             return validate_transcript(cached["words"], job["source_info"]["duration"])
@@ -161,7 +211,13 @@ class Runner:
             raw = cached_global["words"]
             self.store.event(self.job_id, "transcribe", "Reused a verified transcript for this source and transcription settings.")
         else:
-            raw = processor.transcribe(source, model=self.runtime["whisper_model"], device=self.runtime["whisper_device"], compute_type=self.runtime["whisper_compute_type"], language=job["settings"].get("language"), progress=self.progress(12, 23), checkpoint_path=self.directory / f"speech-partial-{key}.json")
+            checkpoint = self.directory / f"speech-partial-{key}.json"
+            legacy = self.directory / f"speech-partial-{legacy_key}.json"
+            # The processor independently verifies the source fingerprint and
+            # model/device/compute parameters before using any saved chunk.
+            if not checkpoint.exists() and legacy.is_file():
+                checkpoint = legacy
+            raw = processor.transcribe(source, model=self.runtime["whisper_model"], device=self.runtime["whisper_device"], compute_type=self.runtime["whisper_compute_type"], language=job["settings"].get("language"), progress=self.progress(12, 23), checkpoint_path=checkpoint)
         words = validate_transcript(raw, job["source_info"]["duration"])
         data = {"words": words, "duration": job["source_info"]["duration"], "source_hash": job["_source_hash"], "origin": "imported" if imported else "faster-whisper"}
         atomic_json(self.directory / "transcript.json", data)
@@ -464,6 +520,8 @@ class JobManager:
                 if marker != last_marker:
                     last_marker, last_change = marker, time.monotonic()
                 limit = limits.get(job["stage"], 35*60)
+                if job["stage"] == "transcribe" and str(job.get("_detail", "")).startswith("Loading speech model"):
+                    limit = 45 * 60
                 if time.monotonic() - last_change >= limit:
                     self._kill(child)
                     message = (f"No processing progress for {limit//60} minutes. Worker stopped safely; completed checkpoints and exports are preserved. "

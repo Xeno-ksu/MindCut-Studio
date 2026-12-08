@@ -23,7 +23,7 @@ import zlib
 
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parent.parent
-VERSION = "1.2.2"
+VERSION = json.loads((PROJECT / "package.json").read_text(encoding="utf-8"))["version"]
 PYTHON = "3.14.10"
 
 
@@ -244,7 +244,7 @@ def assemble(build: Path) -> None:
             subprocess.run(["dpkg-deb", "-x", str(build / "downloads" / filename), str(nsis_root)], check=True)
     env = dict(os.environ, NSISDIR=str(nsis_root / "usr/share/nsis"))
     icon = PROJECT / "windows/assets/mindcut.ico"
-    subprocess.run([str(compiler), "-V2", f"-DOUTPUT={stage / 'MindCut-Studio.exe'}", f"-DICON={icon}", str(HERE / "launcher.nsi")], env=env, check=True)
+    subprocess.run([str(compiler), "-V2", f"-DAPP_VERSION={VERSION}", f"-DOUTPUT={stage / 'MindCut-Studio.exe'}", f"-DICON={icon}", str(HERE / "launcher.nsi")], env=env, check=True)
     payload_files = sorted(p for p in stage.rglob("*") if p.is_file() and p != stage / "installed-files.json")
     manifest = [{"path": p.relative_to(stage).as_posix(), "bytes": p.stat().st_size, "sha256": sha256(p)} for p in payload_files]
     (stage / "installed-files.json").write_text(json.dumps(manifest, indent=2) + "\n")
@@ -270,7 +270,7 @@ def assemble(build: Path) -> None:
     vc_command = build / "vc-runtime-command.nsh"
     vc_command.write_text('nsExec::ExecToLog "' + escaped + '"\n')
     output = build / "MindCut-Studio-Setup.exe"
-    subprocess.run([str(compiler), "-V2", f"-DOUTPUT={output}", f"-DSTAGE={stage}", f"-DICON={icon}", f"-DBOOTSTRAPPER={build / 'downloads/MicrosoftEdgeWebview2Setup.exe'}", f"-DUNINSTALL_FILES={uninstall}", f"-DVC_COMMAND={vc_command}", str(HERE / "installer.nsi")], env=env, check=True)
+    subprocess.run([str(compiler), "-V2", f"-DAPP_VERSION={VERSION}", f"-DOUTPUT={output}", f"-DSTAGE={stage}", f"-DICON={icon}", f"-DBOOTSTRAPPER={build / 'downloads/MicrosoftEdgeWebview2Setup.exe'}", f"-DUNINSTALL_FILES={uninstall}", f"-DVC_COMMAND={vc_command}", str(HERE / "installer.nsi")], env=env, check=True)
     verify(build)
 
 

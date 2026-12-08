@@ -1,7 +1,7 @@
 {
   "name": "mindcut-studio",
   "private": true,
-  "version": "1.3.0",
+  "version": "1.3.2",
   "description": "Local Python video clipping studio; no Node dependencies required.",
   "scripts": {
     "dev": ".venv/bin/python serve.py --preview"

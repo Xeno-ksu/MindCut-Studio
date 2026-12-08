@@ -350,7 +350,13 @@ const ModelSetup = (() => {
   }
   function useFreeLLMAPI() {
     cancelTimer();
-    const base = S.health?.containerized && !S.health?.desktop_mode ? 'http://host.docker.internal:3001/v1' : 'http://localhost:3001/v1';
+    const container = S.health?.containerized && !S.health?.desktop_mode;
+    const saved = endpoint(S.settings.base_url);
+    // Reusing the preset must not silently replace a working custom port.
+    const reusable = S.settings.provider === 'openai_compatible' && (container
+      ? /^http:\/\/host\.docker\.internal:\d+\/v1$/.test(saved)
+      : /^http:\/\/(?:localhost|127\.0\.0\.1|\[::1\]):\d+\/v1$/.test(saved));
+    const base = reusable ? saved : container ? 'http://host.docker.internal:3001/v1' : 'http://127.0.0.1:31415/v1';
     const destinationChanges = S.settings.provider !== 'openai_compatible' || endpoint(S.settings.base_url) !== endpoint(base);
     for (const [name, value] of Object.entries({provider:'openai_compatible', base_url:base, model:'auto', response_mode:'json_object'})) {
       const field = formField(name);
