@@ -3,6 +3,8 @@ import math
 from pathlib import Path
 import shutil
 import subprocess
+import json
+import sys
 import tempfile
 import unittest
 from types import SimpleNamespace
@@ -157,6 +159,35 @@ class YouTubeSourceTests(unittest.TestCase):
                 processor.download_video(direct_url, td)
             public.assert_called_once_with(direct_url)
             direct.assert_not_called()
+
+
+class TranscriptionCheckpointTests(unittest.TestCase):
+    def test_retry_resumes_second_chunk_and_preserves_original_timestamps(self):
+        def segment(start, end, word_text):
+            w = SimpleNamespace(start=start, end=end, word=word_text, probability=.95)
+            return [SimpleNamespace(end=end, words=[w])], SimpleNamespace(language="en", language_probability=.95)
+
+        with tempfile.TemporaryDirectory() as td:
+            source = Path(td) / "source.mp4"
+            source.write_bytes(b"synthetic unit fixture")
+            checkpoint = Path(td) / "speech.json"
+            recognizer = MagicMock()
+            recognizer.transcribe.side_effect = [segment(4, 5, "first"), RuntimeError("test interruption")]
+            loader = SimpleNamespace(WhisperModel=lambda *args, **kwargs: recognizer)
+            with patch.dict(sys.modules, {"faster_whisper": loader}), \
+                    patch("processor.probe_media", return_value={"duration": 119, "has_audio": True}), \
+                    patch("processor._binary", return_value="ffmpeg"), patch("processor._run") as extracts:
+                with self.assertRaisesRegex(processor.MediaError, "Completed chunks are saved"):
+                    processor.transcribe(source, checkpoint_path=checkpoint)
+                self.assertEqual(json.loads(checkpoint.read_text())["next_chunk"], 1)
+                recognizer.transcribe.side_effect = [segment(5, 6, "second")]
+                extracts.reset_mock()
+                words = processor.transcribe(source, checkpoint_path=checkpoint)
+            args = extracts.call_args.args[0]
+            self.assertEqual(extracts.call_count, 1)
+            self.assertEqual(float(args[args.index("-ss") + 1]), 58)
+            self.assertEqual([(w["text"], w["start"], w["end"]) for w in words],
+                             [("first", 4, 5), ("second", 63, 64)])
 
 
 @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "FFmpeg integration needs FFmpeg and ffprobe")
