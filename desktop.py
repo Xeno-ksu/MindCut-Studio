@@ -68,7 +68,7 @@ def prepare_environment(
     default("HF_HOME", str(user_dir / "models"))
     default("LLM_PROVIDER", "openai_compatible")
     ollama = env["LLM_PROVIDER"] == "ollama"
-    default("LLM_BASE_URL", "http://127.0.0.1:11434" if ollama else "http://localhost:3001/v1")
+    default("LLM_BASE_URL", "http://127.0.0.1:11434" if ollama else "http://127.0.0.1:31415/v1")
     default("LLM_MODEL", "llama3.2:3b" if ollama else "auto")
     default("LLM_RESPONSE_MODE", "auto" if ollama else "json_object")
     default("WHISPER_DEVICE", "cpu")

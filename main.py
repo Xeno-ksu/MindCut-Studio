@@ -35,6 +35,14 @@ from assistant_studio import AssistantService, router as assistant_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    from config import migrate_saved_windows_key
+
+    try:
+        migrate_saved_windows_key()
+    except (OSError, ValueError):
+        # Keep the legacy file if upgrading its credential protection fails.
+        import logging
+        logging.getLogger(__name__).warning("MindCut could not migrate its saved model credential to Windows protection.")
     app.state.store = JobStore()
     app.state.manager = JobManager(app.state.store)
     app.state.publishing_store = PublishingStore(DATA_DIR / "publishing.sqlite3")

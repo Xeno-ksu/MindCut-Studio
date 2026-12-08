@@ -30,7 +30,7 @@ Keep FreeLLMAPI running. In MindCut, open **Settings** and click **Use FreeLLMAP
 | MindCut setting | Value for a standard local FreeLLMAPI installation |
 | --- | --- |
 | Provider | OpenAI-compatible API |
-| Base URL | `http://localhost:3001/v1` |
+| Base URL | `http://127.0.0.1:31415/v1` (use the address shown by your running router) |
 | Model name or route | `auto` |
 | API key | Your **unified key** from FreeLLMAPI's **Keys** tab |
 | JSON response mode | JSON object |

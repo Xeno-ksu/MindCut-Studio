@@ -1,6 +1,7 @@
 """Local configuration. Secrets stay in the backend and are never returned to UI."""
 from __future__ import annotations
 
+import base64
 import json
 import os
 import tempfile
@@ -11,7 +12,7 @@ from schemas import Settings
 from model_endpoint import validate_model_url
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.3.0"
+VERSION = "1.3.2"
 _SETTINGS_LOCK = threading.RLock()
 MODEL_FIELDS = {"provider", "base_url", "model", "api_key", "clear_api_key", "response_mode", "timeout", "max_tokens", "temperature"}
 PUBLIC_RUNTIME_FIELDS = {"api_key_configured", "api_key_persisted", "api_key_saved_at", "local_mode"}
@@ -52,6 +53,80 @@ def read_json(path: Path, default=None):
         return default
 
 
+def _dpapi_enabled() -> bool:
+    return os.name == "nt"
+
+
+def _dpapi(data: bytes, protect: bool) -> bytes:
+    """Encrypt/decrypt for the current Windows user, with no prompt or key file."""
+    import ctypes
+    from ctypes import wintypes
+
+    class Blob(ctypes.Structure):
+        _fields_ = [("size", wintypes.DWORD), ("data", ctypes.POINTER(ctypes.c_ubyte))]
+
+    pointer = ctypes.POINTER(Blob)
+    buffer = (ctypes.c_ubyte * len(data)).from_buffer_copy(data)
+    src, dst = Blob(len(data), buffer), Blob()
+    crypt = ctypes.WinDLL("crypt32", use_last_error=True)
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.LocalFree.argtypes = [ctypes.c_void_p]
+    kernel.LocalFree.restype = ctypes.c_void_p
+    func = crypt.CryptProtectData if protect else crypt.CryptUnprotectData
+    func.argtypes = [pointer, wintypes.LPCWSTR if protect else ctypes.c_void_p,
+                     pointer, ctypes.c_void_p, ctypes.c_void_p, wintypes.DWORD, pointer]
+    func.restype = wintypes.BOOL
+    try:
+        # CRYPTPROTECT_UI_FORBIDDEN; deliberately not LOCAL_MACHINE.
+        if not func(ctypes.byref(src), None, None, None, None, 1, ctypes.byref(dst)):
+            raise ctypes.WinError(ctypes.get_last_error())
+        return ctypes.string_at(dst.data, dst.size)
+    finally:
+        if dst.data:
+            ctypes.memset(dst.data, 0, dst.size)
+            kernel.LocalFree(ctypes.cast(dst.data, ctypes.c_void_p))
+        ctypes.memset(buffer, 0, len(data))
+
+
+def _decode_saved_settings(saved: dict | None) -> dict | None:
+    if saved is None or "_api_key_dpapi" not in saved:
+        return saved
+    settings = dict(saved)
+    encoded = settings.pop("_api_key_dpapi")
+    try:
+        if not _dpapi_enabled():
+            raise ValueError("Windows user required")
+        settings["api_key"] = _dpapi(base64.b64decode(encoded, validate=True), False).decode("utf-8")
+    except (OSError, TypeError, ValueError):
+        # A backup from another Windows account is still useful for non-secret
+        # settings. Do not send an environment credential to its saved endpoint.
+        settings["api_key"] = ""
+        settings["_api_key_unavailable"] = True
+    return settings
+
+
+def _encode_saved_settings(settings: dict) -> dict:
+    saved = {k: v for k, v in settings.items() if k != "_api_key_unavailable"}
+    if _dpapi_enabled() and saved.get("api_key"):
+        secret = saved.pop("api_key").encode("utf-8")
+        saved["_api_key_dpapi"] = base64.b64encode(_dpapi(secret, True)).decode("ascii")
+    return saved
+
+
+def migrate_saved_windows_key() -> None:
+    """Upgrade an old plaintext settings file in place, without deleting its backup data."""
+    if not _dpapi_enabled():
+        return
+    path = DATA_DIR / "settings.json"
+    with _SETTINGS_LOCK:
+        saved = read_json(path, {})
+        if saved.get("api_key") and "_api_key_dpapi" not in saved:
+            encoded = _encode_saved_settings(saved)
+            if _decode_saved_settings(encoded) != saved:
+                raise OSError("Windows could not verify protection for the saved model key.")
+            atomic_json(path, encoded)
+
+
 def runtime_settings() -> dict:
     provider = os.environ.get("LLM_PROVIDER", "ollama")
     base = {
@@ -68,7 +143,7 @@ def runtime_settings() -> dict:
         "whisper_compute_type": os.environ.get("WHISPER_COMPUTE_TYPE", "int8"),
         "defaults": Settings().model_dump(),
     }
-    saved = read_json(DATA_DIR / "settings.json", {})
+    saved = _decode_saved_settings(read_json(DATA_DIR / "settings.json", {}))
     base.update(saved)
     return base
 
@@ -101,6 +176,9 @@ def validate_runtime(values: dict) -> dict:
     )
     if destination_changed and current.get("api_key") and not clearing_key and not values.get("api_key"):
         raise ValueError("Changing the provider or base URL requires a new API key or selecting Remove saved API key.")
+    if current.get("_api_key_unavailable") and not clearing_key and not values.get("api_key"):
+        raise ValueError("This Windows account cannot unlock the saved model key. Enter the key again or select Remove saved API key.")
+    current.pop("_api_key_unavailable", None)
     if clearing_key:
         current["api_key"] = ""
     if not values.get("api_key"):
@@ -141,7 +219,7 @@ def _public_runtime(current: dict, persisted: dict | None) -> dict:
 
 def public_settings() -> dict:
     with _SETTINGS_LOCK:
-        return _public_runtime(runtime_settings(), read_json(DATA_DIR / "settings.json", None))
+        return _public_runtime(runtime_settings(), _decode_saved_settings(read_json(DATA_DIR / "settings.json", None)))
 
 
 def save_runtime(values: dict) -> dict:
@@ -149,11 +227,14 @@ def save_runtime(values: dict) -> dict:
     # change to another setting. Readers see either complete atomic version.
     with _SETTINGS_LOCK:
         current = validate_runtime(values)
-        previous = read_json(DATA_DIR / "settings.json", {})
+        previous = _decode_saved_settings(read_json(DATA_DIR / "settings.json", {}))
         if current.get("api_key") != previous.get("api_key") or bool(values.get("api_key", "").strip()):
             current["_api_key_saved_at"] = datetime.now(timezone.utc).isoformat() if current.get("api_key") else None
         try:
-            atomic_json(DATA_DIR / "settings.json", current)
+            encoded = _encode_saved_settings(current)
+            if _decode_saved_settings(encoded) != current:
+                raise OSError("Could not verify protected credentials")
+            atomic_json(DATA_DIR / "settings.json", encoded)
         except OSError as exc:
             raise ValueError("MindCut could not save settings on this computer. Check available disk space and access to the app data folder, then try again.") from exc
         try:
@@ -161,7 +242,7 @@ def save_runtime(values: dict) -> dict:
         except OSError:
             pass
         try:
-            persisted = read_json(DATA_DIR / "settings.json", None)
+            persisted = _decode_saved_settings(read_json(DATA_DIR / "settings.json", None))
         except (OSError, ValueError) as exc:
             raise ValueError("Settings could not be read back from this computer. Your key is not confirmed saved. Retry Save model connection.") from exc
         if persisted != current:

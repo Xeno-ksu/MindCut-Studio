@@ -801,7 +801,7 @@ def render_clip(source, plan, output_path, settings, metadata, preview=False, pr
             _binary("ffmpeg"), "-hide_banner", "-nostdin", "-y", "-loglevel", "warning",
             "-filter_complex_threads", str(THREADS), "-protocol_whitelist", "file,pipe",
             "-ss", f"{first_start:.6f}", "-t", f"{source_span + 0.1:.6f}", "-i", str(source),
-            "-filter_complex_script", "filters.txt", "-map", "[vout]", "-map", "[aout]",
+            "-/filter_complex", "filters.txt", "-map", "[vout]", "-map", "[aout]",
             "-c:v", "libx264", "-preset", "veryfast" if preview else "medium", "-crf", "25" if preview else "19",
             "-threads", str(THREADS), "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
             "-movflags", "+faststart", "-map_metadata", "-1", "-t", f"{duration:.6f}",

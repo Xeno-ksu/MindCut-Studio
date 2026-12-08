@@ -8,11 +8,11 @@ AutoCloseWindow true
 ShowInstDetails nevershow
 SetCompressor /SOLID lzma
 
-VIProductVersion "1.2.2.0"
+VIProductVersion "${APP_VERSION}.0"
 VIAddVersionKey "ProductName" "MindCut Studio"
 VIAddVersionKey "FileDescription" "MindCut Studio desktop launcher"
-VIAddVersionKey "FileVersion" "1.2.2"
-VIAddVersionKey "ProductVersion" "1.2.2"
+VIAddVersionKey "FileVersion" "${APP_VERSION}"
+VIAddVersionKey "ProductVersion" "${APP_VERSION}"
 
 Section
   System::Call 'shell32::SetCurrentProcessExplicitAppUserModelID(w "MindCut.Studio.Desktop") i.r0'

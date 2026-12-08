@@ -3,6 +3,7 @@ Unicode true
 !include "LogicLib.nsh"
 !include "x64.nsh"
 !include "WinVer.nsh"
+!include "WordFunc.nsh"
 
 Name "MindCut Studio"
 OutFile "${OUTPUT}"
@@ -13,11 +14,11 @@ ShowInstDetails show
 ShowUninstDetails show
 BrandingText "MindCut Studio"
 
-VIProductVersion "1.2.2.0"
+VIProductVersion "${APP_VERSION}.0"
 VIAddVersionKey "ProductName" "MindCut Studio"
 VIAddVersionKey "FileDescription" "MindCut Studio desktop setup"
-VIAddVersionKey "FileVersion" "1.2.2"
-VIAddVersionKey "ProductVersion" "1.2.2"
+VIAddVersionKey "FileVersion" "${APP_VERSION}"
+VIAddVersionKey "ProductVersion" "${APP_VERSION}"
 
 !define MUI_ICON "${ICON}"
 !define MUI_UNICON "${ICON}"
@@ -38,6 +39,9 @@ VIAddVersionKey "ProductVersion" "1.2.2"
 
 Var WebViewVersion
 Var InstallMutex
+Var PendingDir
+Var RollbackDir
+Var InstalledVersion
 
 Function AcquireInstallMutex
   System::Call 'kernel32::CreateMutexW(p 0, i 0, w "Local\MindCutStudio") p.r0 ?e'
@@ -130,62 +134,125 @@ FunctionEnd
 
 Section "MindCut Studio" SEC_MAIN
   Call EnsureWebView
-  SetOutPath "$INSTDIR"
-  DetailPrint "Installing MindCut Studio and its private runtime."
+  StrCmp $INSTDIR "$LOCALAPPDATA\Programs\MindCut Studio" fixed_install
+  Abort "This installer only supports the default per-user installation path."
+fixed_install:
+  SetRegView 64
+  ReadRegStr $InstalledVersion HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MindCutStudio" "DisplayVersion"
+  ${If} $InstalledVersion != ""
+    ${VersionCompare} "$InstalledVersion" "${APP_VERSION}" $0
+    ${If} $0 == 1
+      Abort "A newer MindCut Studio version is already installed. Setup will not downgrade it."
+    ${EndIf}
+  ${EndIf}
+  IfFileExists "$INSTDIR\." 0 allocate_staging
+  IfFileExists "$INSTDIR\mindcut-install.marker" allocate_staging
+  Abort "The destination exists but is not a recognized MindCut installation. No files were changed."
+allocate_staging:
+  SetOutPath "$LOCALAPPDATA\Programs"
+  ClearErrors
+  GetTempFileName $PendingDir "$LOCALAPPDATA\Programs"
+  IfErrors allocate_failed
+  Delete "$PendingDir"
+  IfErrors staged_failed
+  SetOutPath "$PendingDir"
+  DetailPrint "Staging MindCut Studio beside the current installation."
   ClearErrors
   File /r "${STAGE}\*"
-  IfErrors install_failed
-  IfFileExists "$INSTDIR\runtime\python.exe" 0 install_failed
-  IfFileExists "$INSTDIR\runtime\pythonw.exe" 0 install_failed
-  IfFileExists "$INSTDIR\app\desktop.py" 0 install_failed
-  IfFileExists "$INSTDIR\MindCut-Studio.exe" 0 install_failed
+  IfErrors staged_failed
+  IfFileExists "$PendingDir\runtime\python.exe" 0 staged_failed
+  IfFileExists "$PendingDir\runtime\pythonw.exe" 0 staged_failed
+  IfFileExists "$PendingDir\app\desktop.py" 0 staged_failed
+  IfFileExists "$PendingDir\MindCut-Studio.exe" 0 staged_failed
   DetailPrint "Checking the actual Windows runtime and video tools."
-  nsExec::ExecToLog '"$INSTDIR\runtime\python.exe" -B "$INSTDIR\runtime\validate_install.py"'
+  nsExec::ExecToLog '"$PendingDir\runtime\python.exe" -B "$PendingDir\runtime\validate_install.py"'
   Pop $0
   ${If} $0 == 10
     MessageBox MB_OKCANCEL|MB_ICONINFORMATION "MindCut could not load a required Microsoft Visual C++ component.$\r$\n$\r$\nChoose OK to download the x64 runtime directly from Microsoft and open its installer. You will review Microsoft's license in that installer, and Windows may ask for administrator permission. Choose Cancel to stop Setup." IDOK install_vc
-    Abort "The required Microsoft runtime was not installed. Run Setup again when ready."
+    Goto staged_failed
 install_vc:
     DetailPrint "Downloading Microsoft's signed C++ runtime. Complete its installation window."
     !include "${VC_COMMAND}"
     Pop $0
     ${If} $0 != 0
       MessageBox MB_OK|MB_ICONSTOP "The Microsoft Visual C++ runtime was not installed. Setup has stopped. Review the message in the Details list, then run Setup again."
-      Abort
+      Goto staged_failed
     ${EndIf}
-    nsExec::ExecToLog '"$INSTDIR\runtime\python.exe" -B "$INSTDIR\runtime\validate_install.py"'
+    nsExec::ExecToLog '"$PendingDir\runtime\python.exe" -B "$PendingDir\runtime\validate_install.py"'
     Pop $0
   ${EndIf}
   ${If} $0 != 0
     MessageBox MB_OK|MB_ICONSTOP "MindCut's Windows installation check failed with code $0. Setup has not completed.$\r$\n$\r$\nDetails are saved in:$\r$\n$LOCALAPPDATA\MindCut Studio\logs\install-check.log$\r$\n$\r$\nThe log identifies any missing runtime or settings-storage problem. Complete any indicated repair or pending restart, then run Setup again."
-    Abort
+    Goto staged_failed
   ${EndIf}
   ClearErrors
-  WriteUninstaller "$INSTDIR\Uninstall.exe"
-  IfErrors install_failed
+  WriteUninstaller "$PendingDir\Uninstall.exe"
+  IfErrors staged_failed
+  ; Ensure the working directory is outside the staging folder before Rename.
+  SetOutPath "$LOCALAPPDATA\Programs"
+  StrCpy $RollbackDir ""
+  IfFileExists "$INSTDIR\mindcut-install.marker" 0 publish_staged
+  ClearErrors
+  GetTempFileName $RollbackDir "$LOCALAPPDATA\Programs"
+  IfErrors staged_failed
+  Delete "$RollbackDir"
+  IfErrors staged_failed
+  Rename "$INSTDIR" "$RollbackDir"
+  IfErrors staged_failed
+publish_staged:
+  ClearErrors
+  Rename "$PendingDir" "$INSTDIR"
+  IfErrors restore_install
+  StrCpy $PendingDir ""
+  ${If} $RollbackDir != ""
+    DetailPrint "Prior working application retained at: $RollbackDir"
+  ${EndIf}
+  Goto register_install
+restore_install:
+  ${If} $RollbackDir != ""
+    ClearErrors
+    Rename "$RollbackDir" "$INSTDIR"
+    ${If} ${Errors}
+      MessageBox MB_OK|MB_ICONSTOP "Windows could not restore the old installation automatically. It remains at $RollbackDir. Your projects and settings were not changed."
+      Goto staged_failed
+    ${EndIf}
+  ${EndIf}
+  Goto staged_failed
+register_install:
+  ClearErrors
   CreateShortCut "$DESKTOP\MindCut Studio.lnk" "$INSTDIR\MindCut-Studio.exe" "" "$INSTDIR\MindCut-Studio.exe" 0
   CreateShortCut "$SMPROGRAMS\MindCut Studio.lnk" "$INSTDIR\MindCut-Studio.exe" "" "$INSTDIR\MindCut-Studio.exe" 0
-  IfErrors install_failed
+  IfErrors 0 +2
+  DetailPrint "One or more shortcuts could not be created. The app can still be opened directly."
   DetailPrint "Applying MindCut's Windows shortcut identity."
   nsExec::ExecToLog '"$INSTDIR\runtime\python.exe" -B "$INSTDIR\app\windows_identity.py" "$DESKTOP\MindCut Studio.lnk" "$SMPROGRAMS\MindCut Studio.lnk"'
   Pop $0
   ${If} $0 != 0
-    MessageBox MB_OK|MB_ICONSTOP "Windows could not finish registering MindCut's shortcuts. Setup has stopped. Review the Details list, then run Setup again. Your separate projects and saved settings have been kept."
-    Abort
+    DetailPrint "Windows could not apply shortcut identity. The validated desktop executable remains installed."
   ${EndIf}
   SetRegView 64
+  ClearErrors
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MindCutStudio" "DisplayName" "MindCut Studio"
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MindCutStudio" "DisplayVersion" "1.2.2"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MindCutStudio" "DisplayVersion" "${APP_VERSION}"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MindCutStudio" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MindCutStudio" "DisplayIcon" "$INSTDIR\MindCut-Studio.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MindCutStudio" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MindCutStudio" "NoModify" 1
   WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MindCutStudio" "NoRepair" 1
-  IfErrors install_failed
+  IfErrors registration_warning
   Goto install_done
-install_failed:
-  MessageBox MB_OK|MB_ICONSTOP "Setup could not write all application files or shortcuts. It has not completed. Check available disk space and access to your local Programs folder, then run Setup again. Your separate project data has been kept."
-  Abort
+registration_warning:
+  MessageBox MB_OK|MB_ICONEXCLAMATION "MindCut's files passed validation and are installed, but Windows could not finish creating shortcuts or registering the app. Open $INSTDIR\MindCut-Studio.exe directly. Your project data was not moved."
+  Goto install_done
+staged_failed:
+  SetOutPath "$LOCALAPPDATA\Programs"
+  ${If} $PendingDir != ""
+    RMDir /r "$PendingDir"
+    Delete "$PendingDir"
+  ${EndIf}
+allocate_failed:
+  SetErrorLevel 1
+  Abort "Setup did not complete. Review the installation log. Your projects and settings were kept."
 install_done:
 SectionEnd
 

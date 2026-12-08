@@ -59,6 +59,10 @@ def main() -> int:
         result = publishing_config.save_config({"buffer_api_key": BUFFER_FIXTURE})
         require(result.get("buffer_key_persisted") is True, "Buffer key did not report verified persistence.")
 
+    if sys.platform == "win32":
+        model_disk = (data / "settings.json").read_text(encoding="utf-8")
+        require("_api_key_dpapi" in model_disk and MODEL_FIXTURE not in model_disk,
+                "The Windows model key was not protected at rest.")
     require(config.runtime_settings().get("api_key") == MODEL_FIXTURE,
             "The saved model key could not be read back.")
     require(publishing_config.get_config().get("buffer_api_key") == BUFFER_FIXTURE,

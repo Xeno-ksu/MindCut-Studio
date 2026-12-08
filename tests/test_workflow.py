@@ -97,6 +97,35 @@ class WorkflowRegressions(unittest.TestCase):
             "evidence_quote": "Pause before accepting a claim", "hook_support": "The approved passage directly supplies the hook's payoff.",
         }
 
+    def test_equivalent_youtube_link_reuses_verified_local_media(self):
+        import processor
+
+        self.store.update(self.job["id"], source_url="https://youtu.be/AbcDef12345?t=3",
+                          _source_hash=workflow.source_hash(self.source))
+        next_job = self.store.create("Second project", "", "url", self.settings,
+                                     source_url="https://www.youtube.com/watch?v=AbcDef12345")
+        next_runner = Runner(next_job["id"])
+        with patch("processor.probe_media", return_value={"has_audio": True, "duration": 20}), \
+                patch("processor.download_video") as network:
+            copied = next_runner.ingest()
+        network.assert_not_called()
+        self.assertEqual(copied.parent, config.job_directory(next_job["id"]))
+        self.assertEqual(copied.read_bytes(), self.source.read_bytes())
+        self.assertEqual(self.store.get(next_job["id"])["_source_hash"], workflow.source_hash(self.source))
+        self.source.unlink()
+        self.assertTrue(copied.exists())
+
+    def test_changed_youtube_media_is_not_reused(self):
+        import processor
+
+        self.store.update(self.job["id"], source_url="https://youtu.be/AbcDef12345",
+                          _source_hash=workflow.source_hash(self.source))
+        self.source.write_bytes(b"changed")
+        other = self.store.create("Second project", "", "url", self.settings)
+        with patch.object(processor, "probe_media", return_value={"has_audio": True, "duration": 20}):
+            self.assertIsNone(Runner(other["id"]).reuse_youtube_source(
+                "https://www.youtube.com/shorts/AbcDef12345", processor))
+
     def test_generated_hook_invalidates_render_state_and_retains_provenance(self):
         self.engine.write_metadata.return_value = self.generated_copy()
         self.runner.generate_metadata(self.current_clip(), self.words, strict=True)
