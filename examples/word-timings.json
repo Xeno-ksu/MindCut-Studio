@@ -1,0 +1,647 @@
+{
+  "words": [
+    {
+      "id": "w000001",
+      "start": 0.0,
+      "end": 0.5,
+      "text": "Before",
+      "display_text": null,
+      "confidence": 0.6914153695106506
+    },
+    {
+      "id": "w000002",
+      "start": 0.5,
+      "end": 0.78,
+      "text": "you",
+      "display_text": null,
+      "confidence": 0.9877573251724243
+    },
+    {
+      "id": "w000003",
+      "start": 0.78,
+      "end": 1.18,
+      "text": "react,",
+      "display_text": null,
+      "confidence": 0.9827554821968079
+    },
+    {
+      "id": "w000004",
+      "start": 1.38,
+      "end": 1.62,
+      "text": "pause",
+      "display_text": null,
+      "confidence": 0.9607330560684204
+    },
+    {
+      "id": "w000005",
+      "start": 1.62,
+      "end": 1.82,
+      "text": "for",
+      "display_text": null,
+      "confidence": 0.9962314963340759
+    },
+    {
+      "id": "w000006",
+      "start": 1.82,
+      "end": 2.04,
+      "text": "one",
+      "display_text": null,
+      "confidence": 0.8771812319755554
+    },
+    {
+      "id": "w000007",
+      "start": 2.04,
+      "end": 2.4,
+      "text": "breath,",
+      "display_text": null,
+      "confidence": 0.9789307117462158
+    },
+    {
+      "id": "w000008",
+      "start": 2.56,
+      "end": 2.6,
+      "text": "and",
+      "display_text": null,
+      "confidence": 0.6264292001724243
+    },
+    {
+      "id": "w000009",
+      "start": 2.6,
+      "end": 2.9,
+      "text": "urgent",
+      "display_text": null,
+      "confidence": 0.9335699677467346
+    },
+    {
+      "id": "w000010",
+      "start": 2.9,
+      "end": 3.3,
+      "text": "request",
+      "display_text": null,
+      "confidence": 0.8811677694320679
+    },
+    {
+      "id": "w000011",
+      "start": 3.3,
+      "end": 3.6,
+      "text": "can",
+      "display_text": null,
+      "confidence": 0.9936187267303467
+    },
+    {
+      "id": "w000012",
+      "start": 3.6,
+      "end": 3.86,
+      "text": "make",
+      "display_text": null,
+      "confidence": 0.9964205026626587
+    },
+    {
+      "id": "w000013",
+      "start": 3.86,
+      "end": 4.04,
+      "text": "a",
+      "display_text": null,
+      "confidence": 0.9907209873199463
+    },
+    {
+      "id": "w000014",
+      "start": 4.04,
+      "end": 4.34,
+      "text": "decision",
+      "display_text": null,
+      "confidence": 0.9963703155517578
+    },
+    {
+      "id": "w000015",
+      "start": 4.34,
+      "end": 4.7,
+      "text": "feel",
+      "display_text": null,
+      "confidence": 0.9645365476608276
+    },
+    {
+      "id": "w000016",
+      "start": 4.7,
+      "end": 5.0,
+      "text": "smaller",
+      "display_text": null,
+      "confidence": 0.9987813830375671
+    },
+    {
+      "id": "w000017",
+      "start": 5.0,
+      "end": 5.26,
+      "text": "than",
+      "display_text": null,
+      "confidence": 0.9768761992454529
+    },
+    {
+      "id": "w000018",
+      "start": 5.26,
+      "end": 5.5,
+      "text": "it",
+      "display_text": null,
+      "confidence": 0.994176983833313
+    },
+    {
+      "id": "w000019",
+      "start": 5.5,
+      "end": 5.7,
+      "text": "really",
+      "display_text": null,
+      "confidence": 0.98401939868927
+    },
+    {
+      "id": "w000020",
+      "start": 5.7,
+      "end": 5.9,
+      "text": "is,",
+      "display_text": null,
+      "confidence": 0.9811763167381287
+    },
+    {
+      "id": "w000021",
+      "start": 5.9,
+      "end": 6.16,
+      "text": "ask",
+      "display_text": null,
+      "confidence": 0.92743980884552
+    },
+    {
+      "id": "w000022",
+      "start": 6.16,
+      "end": 6.68,
+      "text": "yourself",
+      "display_text": null,
+      "confidence": 0.9902757406234741
+    },
+    {
+      "id": "w000023",
+      "start": 6.68,
+      "end": 6.94,
+      "text": "what",
+      "display_text": null,
+      "confidence": 0.8708007335662842
+    },
+    {
+      "id": "w000024",
+      "start": 6.94,
+      "end": 7.26,
+      "text": "facts",
+      "display_text": null,
+      "confidence": 0.828231930732727
+    },
+    {
+      "id": "w000025",
+      "start": 7.26,
+      "end": 7.56,
+      "text": "you",
+      "display_text": null,
+      "confidence": 0.9965105652809143
+    },
+    {
+      "id": "w000026",
+      "start": 7.56,
+      "end": 7.88,
+      "text": "have,",
+      "display_text": null,
+      "confidence": 0.9977656602859497
+    },
+    {
+      "id": "w000027",
+      "start": 7.96,
+      "end": 8.16,
+      "text": "what",
+      "display_text": null,
+      "confidence": 0.9956642985343933
+    },
+    {
+      "id": "w000028",
+      "start": 8.16,
+      "end": 8.34,
+      "text": "you",
+      "display_text": null,
+      "confidence": 0.9944156408309937
+    },
+    {
+      "id": "w000029",
+      "start": 8.34,
+      "end": 8.58,
+      "text": "are",
+      "display_text": null,
+      "confidence": 0.9887895584106445
+    },
+    {
+      "id": "w000030",
+      "start": 8.58,
+      "end": 8.96,
+      "text": "assuming,",
+      "display_text": null,
+      "confidence": 0.9721763134002686
+    },
+    {
+      "id": "w000031",
+      "start": 9.22,
+      "end": 9.38,
+      "text": "and",
+      "display_text": null,
+      "confidence": 0.9923496246337891
+    },
+    {
+      "id": "w000032",
+      "start": 9.38,
+      "end": 9.58,
+      "text": "what",
+      "display_text": null,
+      "confidence": 0.9957471489906311
+    },
+    {
+      "id": "w000033",
+      "start": 9.58,
+      "end": 9.94,
+      "text": "another",
+      "display_text": null,
+      "confidence": 0.9947708249092102
+    },
+    {
+      "id": "w000034",
+      "start": 9.94,
+      "end": 10.52,
+      "text": "explanation",
+      "display_text": null,
+      "confidence": 0.9894958138465881
+    },
+    {
+      "id": "w000035",
+      "start": 10.52,
+      "end": 10.94,
+      "text": "might",
+      "display_text": null,
+      "confidence": 0.9910025000572205
+    },
+    {
+      "id": "w000036",
+      "start": 10.94,
+      "end": 11.42,
+      "text": "be,",
+      "display_text": null,
+      "confidence": 0.7443135380744934
+    },
+    {
+      "id": "w000037",
+      "start": 11.42,
+      "end": 11.64,
+      "text": "you",
+      "display_text": null,
+      "confidence": 0.9228427410125732
+    },
+    {
+      "id": "w000038",
+      "start": 11.64,
+      "end": 11.82,
+      "text": "do",
+      "display_text": null,
+      "confidence": 0.9928203225135803
+    },
+    {
+      "id": "w000039",
+      "start": 11.82,
+      "end": 12.04,
+      "text": "not",
+      "display_text": null,
+      "confidence": 0.9925409555435181
+    },
+    {
+      "id": "w000040",
+      "start": 12.04,
+      "end": 12.32,
+      "text": "need",
+      "display_text": null,
+      "confidence": 0.9980525970458984
+    },
+    {
+      "id": "w000041",
+      "start": 12.32,
+      "end": 12.48,
+      "text": "to",
+      "display_text": null,
+      "confidence": 0.9991746544837952
+    },
+    {
+      "id": "w000042",
+      "start": 12.48,
+      "end": 12.64,
+      "text": "win",
+      "display_text": null,
+      "confidence": 0.9800291061401367
+    },
+    {
+      "id": "w000043",
+      "start": 12.64,
+      "end": 12.92,
+      "text": "every",
+      "display_text": null,
+      "confidence": 0.9953327775001526
+    },
+    {
+      "id": "w000044",
+      "start": 12.92,
+      "end": 13.34,
+      "text": "argument,",
+      "display_text": null,
+      "confidence": 0.99906986951828
+    },
+    {
+      "id": "w000045",
+      "start": 13.6,
+      "end": 13.76,
+      "text": "you",
+      "display_text": null,
+      "confidence": 0.9941998720169067
+    },
+    {
+      "id": "w000046",
+      "start": 13.76,
+      "end": 14.0,
+      "text": "can",
+      "display_text": null,
+      "confidence": 0.9972872734069824
+    },
+    {
+      "id": "w000047",
+      "start": 14.0,
+      "end": 14.22,
+      "text": "choose",
+      "display_text": null,
+      "confidence": 0.9934600591659546
+    },
+    {
+      "id": "w000048",
+      "start": 14.22,
+      "end": 14.48,
+      "text": "a",
+      "display_text": null,
+      "confidence": 0.9865832924842834
+    },
+    {
+      "id": "w000049",
+      "start": 14.48,
+      "end": 14.84,
+      "text": "response",
+      "display_text": null,
+      "confidence": 0.9708685278892517
+    },
+    {
+      "id": "w000050",
+      "start": 14.84,
+      "end": 15.12,
+      "text": "that",
+      "display_text": null,
+      "confidence": 0.9546799063682556
+    },
+    {
+      "id": "w000051",
+      "start": 15.12,
+      "end": 15.44,
+      "text": "protects",
+      "display_text": null,
+      "confidence": 0.9979304075241089
+    },
+    {
+      "id": "w000052",
+      "start": 15.44,
+      "end": 15.74,
+      "text": "your",
+      "display_text": null,
+      "confidence": 0.9977756142616272
+    },
+    {
+      "id": "w000053",
+      "start": 15.74,
+      "end": 16.14,
+      "text": "attention",
+      "display_text": null,
+      "confidence": 0.9991808533668518
+    },
+    {
+      "id": "w000054",
+      "start": 16.14,
+      "end": 16.54,
+      "text": "and",
+      "display_text": null,
+      "confidence": 0.9860329031944275
+    },
+    {
+      "id": "w000055",
+      "start": 16.54,
+      "end": 16.8,
+      "text": "respects",
+      "display_text": null,
+      "confidence": 0.9843477010726929
+    },
+    {
+      "id": "w000056",
+      "start": 16.8,
+      "end": 17.12,
+      "text": "the",
+      "display_text": null,
+      "confidence": 0.9933383464813232
+    },
+    {
+      "id": "w000057",
+      "start": 17.12,
+      "end": 17.24,
+      "text": "other",
+      "display_text": null,
+      "confidence": 0.9943420886993408
+    },
+    {
+      "id": "w000058",
+      "start": 17.24,
+      "end": 17.8,
+      "text": "person,",
+      "display_text": null,
+      "confidence": 0.9729640483856201
+    },
+    {
+      "id": "w000059",
+      "start": 18.04,
+      "end": 18.18,
+      "text": "a",
+      "display_text": null,
+      "confidence": 0.9890494346618652
+    },
+    {
+      "id": "w000060",
+      "start": 18.18,
+      "end": 18.4,
+      "text": "short",
+      "display_text": null,
+      "confidence": 0.9837168455123901
+    },
+    {
+      "id": "w000061",
+      "start": 18.4,
+      "end": 18.66,
+      "text": "pause",
+      "display_text": null,
+      "confidence": 0.9872325658798218
+    },
+    {
+      "id": "w000062",
+      "start": 18.66,
+      "end": 18.86,
+      "text": "gives",
+      "display_text": null,
+      "confidence": 0.994750440120697
+    },
+    {
+      "id": "w000063",
+      "start": 18.86,
+      "end": 19.1,
+      "text": "you",
+      "display_text": null,
+      "confidence": 0.9977082014083862
+    },
+    {
+      "id": "w000064",
+      "start": 19.1,
+      "end": 19.4,
+      "text": "time",
+      "display_text": null,
+      "confidence": 0.9984215497970581
+    },
+    {
+      "id": "w000065",
+      "start": 19.4,
+      "end": 19.62,
+      "text": "to",
+      "display_text": null,
+      "confidence": 0.9975117444992065
+    },
+    {
+      "id": "w000066",
+      "start": 19.62,
+      "end": 19.92,
+      "text": "notice",
+      "display_text": null,
+      "confidence": 0.9853962063789368
+    },
+    {
+      "id": "w000067",
+      "start": 19.92,
+      "end": 20.24,
+      "text": "the",
+      "display_text": null,
+      "confidence": 0.9574639797210693
+    },
+    {
+      "id": "w000068",
+      "start": 20.24,
+      "end": 20.56,
+      "text": "story",
+      "display_text": null,
+      "confidence": 0.9986268281936646
+    },
+    {
+      "id": "w000069",
+      "start": 20.56,
+      "end": 20.82,
+      "text": "you",
+      "display_text": null,
+      "confidence": 0.6629005670547485
+    },
+    {
+      "id": "w000070",
+      "start": 20.82,
+      "end": 21.0,
+      "text": "are",
+      "display_text": null,
+      "confidence": 0.992302656173706
+    },
+    {
+      "id": "w000071",
+      "start": 21.0,
+      "end": 21.3,
+      "text": "telling",
+      "display_text": null,
+      "confidence": 0.9975036978721619
+    },
+    {
+      "id": "w000072",
+      "start": 21.3,
+      "end": 21.96,
+      "text": "yourself,",
+      "display_text": null,
+      "confidence": 0.9970763921737671
+    },
+    {
+      "id": "w000073",
+      "start": 22.2,
+      "end": 22.42,
+      "text": "then",
+      "display_text": null,
+      "confidence": 0.9315192103385925
+    },
+    {
+      "id": "w000074",
+      "start": 22.42,
+      "end": 22.82,
+      "text": "decide",
+      "display_text": null,
+      "confidence": 0.9952387809753418
+    },
+    {
+      "id": "w000075",
+      "start": 22.82,
+      "end": 23.14,
+      "text": "what",
+      "display_text": null,
+      "confidence": 0.9976310729980469
+    },
+    {
+      "id": "w000076",
+      "start": 23.14,
+      "end": 23.42,
+      "text": "action",
+      "display_text": null,
+      "confidence": 0.985012412071228
+    },
+    {
+      "id": "w000077",
+      "start": 23.42,
+      "end": 23.86,
+      "text": "actually",
+      "display_text": null,
+      "confidence": 0.7601920366287231
+    },
+    {
+      "id": "w000078",
+      "start": 23.86,
+      "end": 24.24,
+      "text": "serves",
+      "display_text": null,
+      "confidence": 0.9969009160995483
+    },
+    {
+      "id": "w000079",
+      "start": 24.24,
+      "end": 24.56,
+      "text": "your",
+      "display_text": null,
+      "confidence": 0.30381879210472107
+    },
+    {
+      "id": "w000080",
+      "start": 24.56,
+      "end": 24.76,
+      "text": "goal.",
+      "display_text": null,
+      "confidence": 0.950718879699707
+    }
+  ],
+  "origin": "faster-whisper tiny.en actual inference",
+  "source": "spoken_psychology.mp4",
+  "elapsed_seconds": 6.64
+}

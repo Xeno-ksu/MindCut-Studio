@@ -1,0 +1,29 @@
+{
+  "version": "1.2.2",
+  "python": "3.14.10",
+  "windows_executed": false,
+  "checks": [
+    "Windows PE signatures and AMD64 runtime/tool architecture",
+    "NSIS archive CRC32 checks for installer and launcher",
+    "SHA-256 verification of the staged payload",
+    "current application source matches the staged files",
+    "NSIS installer and named launcher compiled successfully"
+  ],
+  "installer": {
+    "filename": "MindCut-Studio-Setup.exe",
+    "bytes": 263234217,
+    "sha256": "5af1c7a2ffd41b13a49478d32ae16e3048dc00d15ef959254d175d2d61f93444",
+    "pe_machine": "0x14c"
+  },
+  "launcher": {
+    "filename": "MindCut-Studio.exe",
+    "bytes": 141904,
+    "sha256": "11ce2437e337c3aacb26ff7ca9004e21fa006308cf4fae0cad5746d25abe899e",
+    "pe_machine": "0x14c"
+  },
+  "installer_crc32": "e3c68d4f",
+  "launcher_crc32": "b324152e",
+  "payload_files": 7559,
+  "payload_bytes": 684799920,
+  "limitations": "The installer and desktop window were not executed on Windows in this Linux build environment. Setup performs actual dependency/tool, icon, isolated credential persistence, bundled timezone and shortcut identity checks on Windows before its completion screen."
+}

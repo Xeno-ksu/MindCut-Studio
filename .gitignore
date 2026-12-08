@@ -1,0 +1,30 @@
+# Local settings and secrets
+.env
+.env.*
+!.env.example
+!docker.env.example
+*.pem
+*.key
+*.p12
+cookies.txt
+credentials.json
+
+# Local data and media
+/data/
+/exports/
+/downloads/
+*.sqlite*
+*.log
+
+# Development and packaging artifacts
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+test-results/
+.openai/
+node_modules/
+build/
+dist/
+*.exe
+*.zip
