@@ -17,6 +17,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import tempfile
 import urllib.request
 import zipfile
 import zlib
@@ -117,16 +118,28 @@ def load_inputs(build: Path) -> dict:
         destination = build / "wheels" / wheel["filename"]
         if "url" in wheel:
             fetch(wheel["url"], destination, wheel["sha256"])
-        elif not destination.is_file():
+        else:
+            # A pure-Python wheel rebuilt from the pinned source tarball can
+            # differ in ZIP timestamps. Rebuild mismatches from that verified
+            # source rather than trusting arbitrary local wheel bytes.
+            if destination.is_file() and sha256(destination) == wheel["sha256"]:
+                continue
             source = wheel["built_from"]
             archive = build / "downloads" / source["filename"]
             fetch(source["url"], archive, source["sha256"])
-            subprocess.run([sys.executable, "-m", "pip", "wheel", "--no-deps", "--wheel-dir", str(build / "wheels"), str(archive)], check=True)
-            # Wheel ZIP timestamps can vary when rebuilding pure Python source.
+            with tempfile.TemporaryDirectory(prefix="mindcut-wheel-") as temporary:
+                subprocess.run([sys.executable, "-m", "pip", "wheel", "--no-deps", "--wheel-dir", temporary, str(archive)], check=True)
+                built = Path(temporary) / wheel["filename"]
+                if not built.is_file():
+                    raise RuntimeError(f"Verified source did not produce {wheel['filename']}.")
+                candidate = destination.with_suffix(".candidate")
+                try:
+                    shutil.copyfile(built, candidate)
+                    os.replace(candidate, destination)
+                finally:
+                    candidate.unlink(missing_ok=True)
             wheel["sha256"] = sha256(destination)
             wheel["bytes"] = destination.stat().st_size
-        elif sha256(destination) != wheel["sha256"]:
-            raise RuntimeError(f"Local wheel changed unexpectedly: {destination.name}")
     return lock
 
 
@@ -240,8 +253,13 @@ def assemble(build: Path) -> None:
     nsis_root = build / "tools/nsis"
     compiler = nsis_root / "usr/bin/makensis"
     if not compiler.is_file():
+        nsis_root.mkdir(parents=True, exist_ok=True)
         for filename in ("nsis_3.11-1_amd64.deb", "nsis-common_3.11-1_all.deb"):
             subprocess.run(["dpkg-deb", "-x", str(build / "downloads" / filename), str(nsis_root)], check=True)
+    nsis_copyright = nsis_root / "usr/share/doc/nsis-common/copyright"
+    if nsis_copyright.is_file():
+        (stage / "licenses").mkdir(exist_ok=True)
+        shutil.copy2(nsis_copyright, stage / "licenses/NSIS-COPYRIGHT.txt")
     env = dict(os.environ, NSISDIR=str(nsis_root / "usr/share/nsis"))
     icon = PROJECT / "windows/assets/mindcut.ico"
     subprocess.run([str(compiler), "-V2", f"-DAPP_VERSION={VERSION}", f"-DOUTPUT={stage / 'MindCut-Studio.exe'}", f"-DICON={icon}", str(HERE / "launcher.nsi")], env=env, check=True)
